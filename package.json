@@ -1,0 +1,40 @@
+{
+  "name": "notebook-weight",
+  "version": "0.1.0",
+  "description": "Find the cells that make a Jupyter notebook heavy, locally or in CI.",
+  "type": "module",
+  "bin": {
+    "notebook-weight": "./bin/notebook-weight.mjs"
+  },
+  "exports": "./src/analyze.mjs",
+  "files": [
+    "bin/",
+    "src/",
+    "examples/demo.ipynb",
+    "README.zh-CN.md",
+    "docs/index.html",
+    "docs/preview.png",
+    "CONTRIBUTING.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "build:viewer": "node scripts/build-viewer.mjs",
+    "check:viewer": "node scripts/build-viewer.mjs --check"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Master-626/notebook-weight.git"
+  },
+  "homepage": "https://github.com/Master-626/notebook-weight",
+  "keywords": [
+    "jupyter",
+    "ipynb",
+    "notebook",
+    "size-budget",
+    "cli"
+  ]
+}
