@@ -162,3 +162,42 @@ test('help and version work without a notebook', () => {
   assert.equal(version.status, 0);
   assert.match(version.stdout.trim(), /^\d+\.\d+\.\d+$/);
 });
+
+test('per-cell budget measures combined outputs in the largest cell even with totals-only reports', () => {
+  const input = makeNotebook([code([stream]), code([stream, stream])]);
+  const largest = Buffer.byteLength(JSON.stringify(stream)) * 2;
+  for (const limit of [largest, largest - 1]) {
+    const r = run([
+      '--json', '--top', '0', '--max-output-bytes', String(largest * 2),
+      '--max-cell-output-bytes', String(limit), '-',
+    ], input);
+    const exceeded = limit < largest;
+    assert.equal(r.status, exceeded ? 1 : 0, r.stderr);
+    const report = JSON.parse(r.stdout);
+    assert.deepEqual(report.topCells, []);
+    assert.equal(report.budgets[0].exceeded, false);
+    assert.deepEqual(report.budgets[1], {
+      metric: 'cellOutputBytes', limit, actual: largest, exceeded,
+    });
+    assert.equal(report.overBudget, exceeded);
+  }
+});
+
+test('per-cell budget passes at zero for notebooks without outputs', () => {
+  const r = run(['--markdown', '--max-cell-output-bytes', '0', '-'], makeNotebook([code([])]));
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /PASS: Largest cell output bytes = 0 B/);
+});
+
+test('per-cell budget rejects missing, negative and duplicate limits', () => {
+  for (const args of [
+    ['-', '--max-cell-output-bytes'],
+    ['--max-cell-output-bytes', '-1', '-'],
+    ['--max-cell-output-bytes', '1', '--max-cell-output-bytes', '2', '-'],
+  ]) {
+    const r = run(args);
+    assert.equal(r.status, 2);
+    assert.equal(r.stdout, '');
+    assert.match(r.stderr, /--max-cell-output-bytes/);
+  }
+});

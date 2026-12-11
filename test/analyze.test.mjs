@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { analyzeNotebook } from '../src/analyze.mjs';
 
 const bytes = value => Buffer.byteLength(JSON.stringify(value));
@@ -155,4 +156,23 @@ test('source, markdown attachments and notebook metadata do not count as outputs
   const value = read(n);
   assert.equal(value.outputBytes, 0);
   assert.ok(value.fileBytes > 4000);
+});
+
+test('accepts Uint8Array input created in another JavaScript context', () => {
+  const input = encode(nb(code(stream('跨上下文'))));
+  const foreign = runInNewContext('Uint8Array.from(input)', { input });
+  assert.deepEqual(analyzeNotebook(foreign), analyzeNotebook(input));
+  const wrongType = runInNewContext('Uint8ClampedArray.from(input)', { input });
+  assert.throws(() => analyzeNotebook(wrongType), /Buffer or Uint8Array/);
+});
+
+test('measures MIME payloads for execute results and display updates', () => {
+  const result = { ...display({ 'text/plain': 'result' }), output_type: 'execute_result', execution_count: 7 };
+  const update = { ...display({ 'text/plain': 'update' }), output_type: 'update_display_data' };
+  const analysis = read(nb(code(result, update)));
+  assert.equal(analysis.outputBytes, bytes(result) + bytes(update));
+  assert.equal(analysis.outputCount, 2);
+  assert.deepEqual(analysis.cells[0].mimes, [
+    { mime: 'text/plain', bytes: bytes('result') + bytes('update') },
+  ]);
 });

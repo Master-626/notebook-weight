@@ -13,6 +13,8 @@ Find which notebook cells contribute the most saved output. Use - for stdin.
   --markdown             Print a Markdown report suitable for a CI job summary
   --max-file-bytes N     Fail if the original input file is larger than N bytes
   --max-output-bytes N   Fail if compact JSON for individual outputs totals > N bytes
+  --max-cell-output-bytes N
+                         Fail if any cell's saved outputs total > N bytes
   --                     End options (for filenames beginning with a dash)
   -h, --help             Show this help
   -v, --version          Show the version
@@ -26,7 +28,14 @@ const VALUE_FLAGS = new Map([
   ['--top', 'top'],
   ['--max-file-bytes', 'fileBytes'],
   ['--max-output-bytes', 'outputBytes'],
+  ['--max-cell-output-bytes', 'cellOutputBytes'],
 ]);
+
+const labels = {
+  fileBytes: 'File bytes',
+  outputBytes: 'Output bytes',
+  cellOutputBytes: 'Largest cell output bytes',
+};
 
 function parse(args) {
   const options = { top: 5, format: 'text', path: undefined, limits: {} };
@@ -73,21 +82,20 @@ function makeReport(analysis, options) {
   const { fileBytes, outputBytes, cellCount, outputCount } = analysis;
   // The shared analyzer returns report-only fields and safe ASCII MIME labels;
   // reuse those exact bytes/labels rather than computing a different CLI breakdown.
-  const topCells = analysis.cells.filter(c => c.outputs > 0)
-    .sort((a, b) => b.outputBytes - a.outputBytes || a.index - b.index)
-    .slice(0, options.top);
-  const budgets = ['fileBytes', 'outputBytes'].filter(metric => metric in options.limits)
+  const ranked = analysis.cells.filter(c => c.outputs > 0)
+    .sort((a, b) => b.outputBytes - a.outputBytes || a.index - b.index);
+  const topCells = ranked.slice(0, options.top);
+  const actuals = { fileBytes, outputBytes, cellOutputBytes: ranked[0]?.outputBytes ?? 0 };
+  const budgets = Object.keys(labels).filter(metric => metric in options.limits)
     .map(metric => ({
-      metric, limit: options.limits[metric], actual: analysis[metric],
-      exceeded: analysis[metric] > options.limits[metric],
+      metric, limit: options.limits[metric], actual: actuals[metric],
+      exceeded: actuals[metric] > options.limits[metric],
     }));
   return {
     schemaVersion: 1, fileBytes, outputBytes, cellCount, outputCount,
     topCells, budgets, overBudget: budgets.some(b => b.exceeded),
   };
 }
-
-const labels = { fileBytes: 'File bytes', outputBytes: 'Output bytes' };
 
 function budgetLines(report) {
   return report.budgets.map(b =>

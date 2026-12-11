@@ -17,6 +17,7 @@
     "CONTRIBUTING.md"
   ],
   "scripts": {
+    "lint": "node scripts/lint.mjs",
     "test": "node --test",
     "build:viewer": "node scripts/build-viewer.mjs",
     "check:viewer": "node scripts/build-viewer.mjs --check"
