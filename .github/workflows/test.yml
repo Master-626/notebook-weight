@@ -9,7 +9,7 @@ jobs:
       matrix:
         include:
           - {os: ubuntu-latest, node: 22}
-          - {os: windows-latest, node: 24}
+          - {os: windows-latest, node: 'lts/*'}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -18,7 +18,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
-      - run: node --test
-      - run: node scripts/build-viewer.mjs --check
-      - name: Run the example through a real output budget
-        run: node bin/notebook-weight.mjs --markdown --max-output-bytes 25000 examples/demo.ipynb
+      - run: npm run lint
+      - run: npm test
+      - run: npm run check:viewer
+      - run: npm run build:viewer
+      - name: Check the example notebook budgets
+        run: node bin/notebook-weight.mjs --markdown --max-output-bytes 25000 --max-cell-output-bytes 20000 examples/demo.ipynb

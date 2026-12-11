@@ -5,9 +5,10 @@ A useful report includes a **tiny synthetic notebook**, the command or viewer ac
 Use Node.js 22 or newer. No dependency installation is needed:
 
 ```sh
-node --test
-node scripts/build-viewer.mjs
-node scripts/build-viewer.mjs --check
+npm run lint
+npm test
+npm run build:viewer
+npm run check:viewer
 ```
 
 Change the accounting rules in `src/analyze.mjs` (shared by both interfaces). Edit `web/viewer.html` rather than the generated `docs/index.html`, and commit the regenerated page. If you change a metric, include a small fixture and explain how it affects existing budgets.

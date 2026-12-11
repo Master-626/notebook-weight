@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { Script } from 'node:vm';
 
 // No bundler, HTML fetches or runtime dependencies: distribute one file.
 const root = new URL('../', import.meta.url);
@@ -27,6 +28,11 @@ if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {
   let document = slot(template, '/* {{CORE}} */', code.trimEnd());
   document = slot(document, '"{{SAMPLE_BASE64}}"', JSON.stringify(sample.toString('base64')));
   document = document.replace(/\r\n/g, '\n');
+  const scripts = [...document.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
+  if (scripts.length !== 1) throw new Error('Expected one inline script in the standalone viewer.');
+  const [script] = scripts;
+  const lineOffset = document.slice(0, script.index).split('\n').length - 1;
+  new Script(script[1], { filename: 'docs/index.html', lineOffset });
   const output = path('docs/index.html');
   if (args[0] === '--check') {
     const existing = await readFile(output, 'utf8').catch(e => {
