@@ -13,7 +13,7 @@
 需要 Node.js 22+ 和 Git；无需安装 npm 依赖。
 
 ```sh
-git clone --depth 1 --branch v0.1.0 https://github.com/Master-626/notebook-weight.git
+git clone --depth 1 https://github.com/Master-626/notebook-weight.git
 cd notebook-weight
 node bin/notebook-weight.mjs examples/demo.ipynb
 ```
@@ -25,8 +25,11 @@ node bin/notebook-weight.mjs examples/demo.ipynb
 | 只看最重的三个单元格 | `node bin/notebook-weight.mjs --top 3 analysis.ipynb` |
 | 给脚本读取结果 | `node bin/notebook-weight.mjs --json analysis.ipynb` |
 | 保存输出超过 1 MB 时让 CI 失败 | `node bin/notebook-weight.mjs --markdown --max-output-bytes 1000000 analysis.ipynb` |
+| 将每个单元格的保存输出限制在 250 kB | `node bin/notebook-weight.mjs --max-cell-output-bytes 250000 analysis.ipynb` |
 
-`--max-file-bytes N` 检查整个文件的原始字节数，可以与输出预算同时使用。两者都以整数**字节**为单位。退出码：**0** 通过（等于上限也通过）；**1** 超限，仍会输出报告；**2** 输入或参数出错。用 `-` 从标准输入读入，`--top 0` 只看汇总。[英文说明有可复制的 GitHub Actions 步骤](README.md#three-ways-to-use-it)。
+`--max-file-bytes N` 检查原始文件大小。三种预算可以同时使用，单位均为非负整数**字节**。单元格预算检查保存输出总量最大的单元格，即使使用 `--top 0` 只看汇总也会检查。没有保存输出时，该值为零。JSON 报告中的对应预算指标为 `cellOutputBytes`。
+
+退出码 **0** 表示通过（等于上限也通过），**1** 表示超限（仍会输出报告），**2** 表示输入或参数出错。用 `-` 从标准输入读入。[英文说明有可复制的 GitHub Actions 步骤](README.md#three-ways-to-use-it)。
 
 ### 三种体积，不要混算
 
